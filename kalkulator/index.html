@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kalkulator troškova krova</title>
+  <style>
+    :root{--bg:#f6f7f9;--card:#fff;--text:#111;--muted:#666;--accent:#000;--radius:18px;--shadow:0 10px 30px rgba(0,0,0,.08)}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,"Helvetica Neue",Arial;background:var(--bg);color:var(--text);line-height:1.45}
+    header{padding:28px 16px 6px;text-align:center}
+    h1{margin:0 0 6px;font-size:clamp(22px,3vw,32px)}
+    .sub{color:var(--muted);font-size:14px}
+    .wrap{max-width:980px;margin:20px auto 60px;padding:0 16px}
+    .grid{display:grid;gap:16px;grid-template-columns:1fr}
+    @media (min-width:900px){.grid{grid-template-columns:1.2fr .8fr}}
+    .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow)}
+    .card h2{margin:0;padding:18px 18px 0;font-size:18px}
+    .card .content{padding:18px}
+    label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+    input,select{width:100%;padding:12px;border-radius:12px;border:1px solid #e3e6ea;font-size:15px}
+    input:focus,select:focus{outline:2px solid #d0d7df;border-color:#c7d0da}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .row3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+    .mt{margin-top:12px}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 14px;border-radius:12px;border:1px solid #111;background:var(--accent);color:#fff;font-weight:600;cursor:pointer;width:100%}
+    .btn.secondary{background:#fff;color:#111;border-color:#ddd}
+    .totals{font-size:15px}
+    .totals .item{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed #eee}
+    .totals .item:last-child{border-bottom:0}
+    .totals .grand{font-weight:800;font-size:22px;padding-top:6px}
+    .muted{color:var(--muted);font-size:13px}
+    .badge{display:inline-block;font-size:12px;background:#f0f2f5;padding:4px 8px;border-radius:999px}
+    footer{text-align:center;padding:22px;color:var(--muted);font-size:12px}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Kalkulator troškova krova</h1>
+    <div class="sub">Brz izračun letvanja, žljebova i lima – s PDV-om.</div>
+  </header>
+
+  <div class="wrap">
+    <div class="grid">
+      <section class="card">
+        <h2>Ulazni podaci</h2>
+        <div class="content">
+          <div class="row mt">
+            <div>
+              <label>Valuta</label>
+              <select id="currency"><option value="€">€ Euro</option></select>
+            </div>
+            <div>
+              <label>PDV (%)</label>
+              <input type="number" id="vat" value="25" min="0" step="0.1" />
+            </div>
+          </div>
+
+          <div class="row mt">
+            <div>
+              <label>Kvadratura krova (m²)</label>
+              <input type="number" id="area" value="100" min="0" step="0.1" />
+            </div>
+            <div>
+              <label>Duljina žljebova (m)</label>
+              <input type="number" id="gutterLen" value="20" min="0" step="0.1" />
+            </div>
+          </div>
+
+          <div class="row3 mt">
+            <div>
+              <label>Cijena letvanja (€/m²)</label>
+              <input type="number" id="priceBattens" value="10" min="0" step="0.01" />
+            </div>
+            <div>
+              <label>Cijena lima (€/m²)</label>
+              <input type="number" id="priceSheet" value="22" min="0" step="0.01" />
+            </div>
+            <div>
+              <label>Cijena žljebova (€/m)</label>
+              <input type="number" id="priceGutter" value="15" min="0" step="0.01" />
+            </div>
+          </div>
+
+          <div class="row mt">
+            <div>
+              <label>Dodatni trošak (fiksno)</label>
+              <input type="number" id="extraFixed" value="0" min="0" step="0.01" />
+            </div>
+            <div>
+              <label>Popust (%)</label>
+              <input type="number" id="discount" value="0" min="0" step="0.1" />
+            </div>
+          </div>
+
+          <div class="mt" style="display:flex;gap:12px">
+            <button class="btn" id="calcBtn">Izračunaj</button>
+            <button class="btn secondary" id="resetBtn">Reset</button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="card">
+        <h2>Rezultat i stavke</h2>
+        <div class="content">
+          <div class="totals" id="totals">
+            <div class="item"><span>Letvanje</span><strong id="tBattens">–</strong></div>
+            <div class="item"><span>Lim</span><strong id="tSheet">–</strong></div>
+            <div class="item"><span>Žljebovi</span><strong id="tGutter">–</strong></div>
+            <div class="item"><span>Dodatno (fiksno)</span><strong id="tExtra">–</strong></div>
+            <div class="item"><span>Međuzbroj</span><strong id="tSubtotal">–</strong></div>
+            <div class="item"><span>Popust</span><strong id="tDiscount">–</strong></div>
+            <div class="item"><span>PDV</span><strong id="tVAT">–</strong></div>
+            <div class="item grand"><span>Ukupno za platiti</span><strong id="tGrand">–</strong></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <footer>© <span id="year"></span> Visionary Ventures • Kalkulator</footer>
+
+  <script>
+    const fmt = (n) => isNaN(n)?'–':new Intl.NumberFormat('hr-HR',{style:'currency',currency:'EUR',minimumFractionDigits:2}).format(n);
+    const els = {
+      currency: document.getElementById('currency'), vat: document.getElementById('vat'),
+      area: document.getElementById('area'), gutterLen: document.getElementById('gutterLen'),
+      priceBattens: document.getElementById('priceBattens'), priceSheet: document.getElementById('priceSheet'), priceGutter: document.getElementById('priceGutter'),
+      extraFixed: document.getElementById('extraFixed'), discount: document.getElementById('discount'),
+      tBattens: document.getElementById('tBattens'), tSheet: document.getElementById('tSheet'), tGutter: document.getElementById('tGutter'),
+      tExtra: document.getElementById('tExtra'), tSubtotal: document.getElementById('tSubtotal'), tDiscount: document.getElementById('tDiscount'),
+      tVAT: document.getElementById('tVAT'), tGrand: document.getElementById('tGrand')
+    };
+    function calc(){
+      const area=+els.area.value||0, gutter=+els.gutterLen.value||0;
+      const pB=+els.priceBattens.value||0, pS=+els.priceSheet.value||0, pG=+els.priceGutter.value||0;
+      const extra=+els.extraFixed.value||0, vat=(+els.vat.value||0)/100, disc=(+els.discount.value||0)/100;
+      const cB=pB*area, cS=pS*area, cG=pG*gutter;
+      const subtotal=cB+cS+cG+extra;
+      const discount=subtotal*disc*-1;
+      const after=subtotal+discount;
+      const vatAmt=after*vat;
+      const total=after+vatAmt;
+      els.tBattens.textContent=fmt(cB);
+      els.tSheet.textContent=fmt(cS);
+      els.tGutter.textContent=fmt(cG);
+      els.tExtra.textContent=fmt(extra);
+      els.tSubtotal.textContent=fmt(subtotal);
+      els.tDiscount.textContent=(disc>0?'-':'')+fmt(Math.abs(discount));
+      els.tVAT.textContent=fmt(vatAmt);
+      els.tGrand.textContent=fmt(total);
+    }
+    function resetAll(){ document.querySelectorAll('input[type=number]').forEach(i=>i.value=i.defaultValue); calc(); }
+    document.getElementById('calcBtn').addEventListener('click', calc);
+    document.getElementById('resetBtn').addEventListener('click', resetAll);
+    document.querySelectorAll('input,select').forEach(el=>el.addEventListener('change', calc));
+    document.getElementById('year').textContent=new Date().getFullYear();
+    calc();
+  </script>
+</body>
+</html>
